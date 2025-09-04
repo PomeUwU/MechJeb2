@@ -56,6 +56,21 @@ namespace MuMech
 
         private AscentMode _mode;
 
+        // Helper: gewünschte Inklination ggf. auf Zielbahnebene ausrichten (Richtungs-Vorzeichen)
+        private double DesiredInclinationForLaunch()
+        {
+            double inc = AscentSettings.DesiredInclination;
+
+            // Wenn "Launch to plane" aktiv ist und ein Zielorbit vorhanden ist, übernehme das Vorzeichen
+            // der Zielinklination, damit die Bahnebene parallel (nicht antiparallel) getroffen wird.
+            if (AscentSettings.LaunchingToPlane && Core.Target != null && Core.Target.TargetOrbit != null)
+            {
+                inc = Math.Sign(inc) * Core.Target.TargetOrbit.inclination;
+            }
+
+            return inc;
+        }
+
         protected override bool DriveAscent2()
         {
             switch (_mode)
@@ -84,7 +99,7 @@ namespace MuMech
             if (!IsVerticalAscent(VesselState.altitudeTrue, VesselState.speedSurface)) _mode = AscentMode.GRAVITY_TURN;
             if (Orbit.ApA > AscentSettings.DesiredOrbitAltitude) _mode                       = AscentMode.COAST_TO_APOAPSIS;
 
-            VerticalHeadingTo(OrbitalManeuverCalculator.HeadingForLaunchInclination(Vessel.orbit, AscentSettings.DesiredInclination, AscentSettings.DesiredOrbitAltitude.Val));
+            VerticalHeadingTo(OrbitalManeuverCalculator.HeadingForLaunchInclination(Vessel.orbit, DesiredInclinationForLaunch(), AscentSettings.DesiredOrbitAltitude.Val));
 
             Core.Thrust.TargetThrottle = 1.0F;
 
@@ -137,7 +152,7 @@ namespace MuMech
                 _desiredPitch = MuUtils.Clamp(_desiredPitch + steerAngle, -Math.PI / 2, Math.PI / 2);
             }
 
-            _desiredHeading = OrbitalManeuverCalculator.HeadingForLaunchInclination(Vessel.orbit, AscentSettings.DesiredInclination, AscentSettings.DesiredOrbitAltitude.Val);
+            _desiredHeading = OrbitalManeuverCalculator.HeadingForLaunchInclination(Vessel.orbit, DesiredInclinationForLaunch(), AscentSettings.DesiredOrbitAltitude.Val);
             AttitudeTo(_desiredPitch * UtilMath.Rad2Deg, _desiredHeading);
 
             Status = Localizer.Format("#MechJeb_Ascent_status22"); //"Gravity turn"
